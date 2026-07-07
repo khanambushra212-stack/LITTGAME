@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>PageTurner Arcade — English Literature Games</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,800;1,600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+<style>
+  :root{
+    --ink: #241436;
+    --bg1: #2b0b3f;
+    --bg2: #7b1fa2;
+    --bg3: #ff4d97;
+    --gold: #FFD93D;
+    --teal: #22E1C4;
+    --coral: #FF6B4A;
+    --lime: #C6FF3D;
+    --sky: #4DD8FF;
+    --magenta: #FF3CAC;
+    --cream: #FFF8E7;
+    --card-shadow: 0 10px 0 rgba(36,20,54,0.25), 0 14px 30px rgba(36,20,54,0.35);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Fredoka', sans-serif;
+    color: var(--ink);
+    background: linear-gradient(135deg, var(--bg1) 0%, var(--bg2) 45%, var(--bg3) 100%);
+    background-attachment: fixed;
+    min-height:100vh;
+    overflow-x:hidden;
+    position:relative;
+  }
+  h1,h2,h3{ font-family:'Playfair Display', serif; margin:0; }
+
+  /* ---------- floating literary background ---------- */
+  .floaties{ position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden;}
+  .floaties span{
+    position:absolute; font-size: clamp(20px, 4vw, 42px); opacity:0.18;
+    animation: floatUp linear infinite;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.25));
+  }
+  @keyframes floatUp{
+    0%{ transform: translateY(10vh) rotate(-8deg); }
+    50%{ transform: translateY(-6vh) rotate(8deg); }
+    100%{ transform: translateY(10vh) rotate(-8deg); }
+  }
+
+  /* ---------- header ---------- */
+  header{
+    position:relative; z-index:2;
+    text-align:center;
+    padding: 28px 16px 14px;
+  }
+  .title-wrap{ display:inline-block; position:relative; }
+  header h1{
+    color: var(--cream);
+    font-size: clamp(1.8rem, 6vw, 3.2rem);
+    text-shadow: 3px 3px 0 var(--magenta), 6px 6px 0 rgba(0,0,0,0.25);
+    letter-spacing: 1px;
+  }
+  .quill{
+    position:absolute; right:-38px; top:-10px; font-size:2rem;
+    animation: writeWiggle 2.2s ease-in-out infinite;
+  }
+  @keyframes writeWiggle{
+    0%,100%{ transform: rotate(-18deg) translateY(0);}
+    50%{ transform: rotate(-2deg) translateY(-6px);}
+  }
+  .ink-underline{
+    height:6px; width:100%; margin-top:4px;
+    background: repeating-linear-gradient(90deg, var(--gold) 0 20px, transparent 20px 26px);
+    border-radius:4px;
+    animation: inkGrow 1.4s ease-out;
+  }
+  @keyframes inkGrow{ from{ width:0%; } to{ width:100%; } }
+  header p.sub{
+    color: var(--cream); opacity:0.9; margin-top:10px;
+    font-size: clamp(0.85rem, 2.2vw, 1.05rem);
+  }
+
+  /* ---------- tabs ---------- */
+  nav.tabs{
+    position:relative; z-index:2;
+    display:flex; justify-content:center; gap:10px; flex-wrap:wrap;
+    padding: 6px 12px 20px;
+  }
+  nav.tabs button{
+    font-family:'Fredoka', sans-serif;
+    font-weight:600; font-size: clamp(0.8rem, 2.4vw, 1rem);
+    border:3px solid var(--ink);
+    border-radius: 999px;
+    padding: 10px 20px;
+    cursor:pointer;
+    background: var(--cream);
+    color: var(--ink);
+    box-shadow: 0 5px 0 var(--ink);
+    transition: transform 0.12s ease;
+    min-height:44px;
+  }
+  nav.tabs button:active{ transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+  nav.tabs button.active.crossword{ background: var(--teal); }
+  nav.tabs button.active.quiz{ background: var(--coral); color:var(--cream); }
+  nav.tabs button.active.match{ background: var(--magenta); color:var(--cream); }
+
+  main{
+    position:relative; z-index:2;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 0 14px 60px;
+  }
+  .panel{ display:none; animation: fadeIn 0.4s ease; }
+  .panel.active{ display:block; }
+  @keyframes fadeIn{ from{opacity:0; transform:translateY(12px);} to{opacity:1; transform:translateY(0);} }
+
+  .card{
+    background: var(--cream);
+    border: 3px solid var(--ink);
+    border-radius: 22px;
+    box-shadow: var(--card-shadow);
+    padding: 18px 20px;
+    margin-bottom: 20px;
+  }
+  .card h2{ font-size: clamp(1.3rem,4vw,1.8rem); margin-bottom:8px; }
+  .rules-grid{
+    display:grid; grid-template-columns: repeat(auto-fit, minmax(140px,1fr));
+    gap:10px; margin: 14px 0;
+  }
+  .rules-grid .chip{
+    background: white; border:2px solid var(--ink); border-radius:14px;
+    padding:10px 12px; font-size:0.85rem;
+  }
+  .rules-grid .chip b{ display:block; font-size:0.75rem; text-transform:uppercase; letter-spacing:0.5px; color:#6a1b9a; margin-bottom:4px;}
+  ol.howto{ padding-left:22px; margin:10px 0; font-size:0.92rem; line-height:1.5;}
+
+  .big-btn{
+    font-family:'Fredoka', sans-serif; font-weight:700; font-size:1.05rem;
+    border:3px solid var(--ink); border-radius:16px; padding:14px 26px;
+    cursor:pointer; box-shadow: 0 6px 0 var(--ink); min-height:48px;
+    transition: transform 0.12s ease;
+  }
+  .big-btn:active{ transform:translateY(4px); box-shadow:0 2px 0 var(--ink); }
+  .btn-teal{ background: var(--teal); }
+  .btn-coral{ background: var(--coral); color:var(--cream); }
+  .btn-magenta{ background: var(--magenta); color:var(--cream); }
+  .btn-gold{ background: var(--gold); }
+  .btn-row{ display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;}
+
+  /* ---------- shared game bits ---------- */
+  .statbar{
+    display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center;
+    margin-bottom:14px;
+  }
+  .pill{
+    background: var(--ink); color: var(--cream); border-radius: 999px;
+    padding: 8px 14px; font-size:0.85rem; font-weight:600;
+  }
+  .timerbar-outer{ width:100%; height:12px; background:#00000022; border-radius:999px; overflow:hidden; border:2px solid var(--ink);}
+  .timerbar-inner{ height:100%; background: var(--coral); width:100%; }
+
+  /* ---------- quiz ---------- */
+  #quiz-question{ font-size: clamp(1.05rem,3.2vw,1.35rem); margin: 6px 0 16px; }
+  .options{ display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+  @media (max-width:520px){ .options{ grid-template-columns: 1fr; } }
+  .opt-btn{
+    font-family:'Fredoka', sans-serif; font-size:0.95rem; font-weight:500;
+    border:3px solid var(--ink); border-radius:14px; background:white;
+    padding:14px 12px; cursor:pointer; text-align:left; min-height:48px;
+    box-shadow: 0 4px 0 var(--ink);
+    transition: transform .1s ease, background .2s ease;
+  }
+  .opt-btn:active{ transform:translateY(3px); box-shadow:0 1px 0 var(--ink); }
+  .opt-btn.correct{ background: var(--lime); animation: pop .5s ease; }
+  .opt-btn.wrong{ background: #ff8b8b; animation: shake .45s ease; }
+  .opt-btn.reveal{ background: var(--lime); }
+  @keyframes pop{ 0%{transform:scale(1);} 40%{transform:scale(1.06);} 100%{transform:scale(1);} }
+  @keyframes shake{ 0%,100%{transform:translateX(0);} 25%{transform:translateX(-8px);} 75%{transform:translateX(8px);} }
+
+  .reaction-bubble{
+    position:fixed; top: 90px; left:50%; transform: translateX(-50%) scale(0.6);
+    background: var(--gold); border:3px solid var(--ink); border-radius:18px;
+    padding:12px 18px; font-weight:700; font-size:1rem; z-index:50;
+    box-shadow: var(--card-shadow); opacity:0; display:flex; align-items:center; gap:10px;
+    max-width: 90vw;
+  }
+  .reaction-bubble.show{ animation: bubbleIn 1.4s ease forwards; }
+  @keyframes bubbleIn{
+    0%{ opacity:0; transform: translateX(-50%) scale(0.5) translateY(-10px); }
+    15%{ opacity:1; transform: translateX(-50%) scale(1.05) translateY(0); }
+    25%{ transform: translateX(-50%) scale(1) translateY(0); }
+    85%{ opacity:1; }
+    100%{ opacity:0; transform: translateX(-50%) scale(0.9) translateY(-10px); }
+  }
+  .reaction-bubble .avatar{ font-size:1.8rem; }
+
+  #quiz-result{ text-align:center; }
+  #quiz-result .medal{ font-size:3.5rem; }
+
+  /* ---------- crossword ---------- */
+  #crossword-wrapper{ overflow-x:auto; padding-bottom:6px; }
+  table.xw{ border-collapse: collapse; margin: 0 auto; }
+  table.xw td{
+    width: clamp(20px, 6.2vw, 34px); height: clamp(20px, 6.2vw, 34px);
+    border: 1px solid transparent; padding:0; position:relative;
+  }
+  table.xw td.block{ background:transparent; }
+  table.xw td.cell{ background:white; border:1.5px solid var(--ink); }
+  table.xw td.cell input{
+    width:100%; height:100%; border:none; background:transparent;
+    text-align:center; font-family:'Fredoka',sans-serif; font-weight:700;
+    font-size: clamp(0.7rem, 3vw, 1rem); text-transform:uppercase; color: var(--ink);
+    padding:0;
+  }
+  table.xw td.cell input:focus{ outline:2px solid var(--teal); background:#e8fffb; }
+  table.xw td.cell input.ok{ background: var(--lime); }
+  table.xw td.cell input.bad{ background:#ff9d9d; }
+  table.xw td.cell .num{
+    position:absolute; top:0; left:1px; font-size: clamp(6px,1.6vw,9px);
+    font-weight:700; color:#6a1b9a; pointer-events:none;
+  }
+  .clue-cols{ display:grid; grid-template-columns: 1fr 1fr; gap:18px; margin-top:16px;}
+  @media (max-width:560px){ .clue-cols{ grid-template-columns: 1fr; } }
+  .clue-cols h3{ font-size:1.05rem; color:#6a1b9a; margin-bottom:6px;}
+  .clue-cols ol{ padding-left:20px; font-size:0.85rem; line-height:1.5; margin:0;}
+
+  /* ---------- match the muse ---------- */
+  .diff-row{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+  .diff-row button.selected{ background: var(--gold); }
+  .match-grid{
+    display:grid; gap:10px;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  @media (max-width:560px){ .match-grid{ grid-template-columns: repeat(3,1fr); } }
+  .mcard{
+    aspect-ratio: 3/4; perspective: 800px; cursor:pointer;
+  }
+  .mcard-inner{
+    position:relative; width:100%; height:100%; transition: transform 0.5s;
+    transform-style: preserve-3d;
+  }
+  .mcard.flipped .mcard-inner, .mcard.matched .mcard-inner{ transform: rotateY(180deg); }
+  .mface{
+    position:absolute; inset:0; backface-visibility:hidden;
+    border-radius:12px; border:3px solid var(--ink);
+    display:flex; align-items:center; justify-content:center;
+    text-align:center; padding:6px; font-size:0.78rem; font-weight:600;
+  }
+  .mface.front{ background: linear-gradient(135deg, var(--sky), var(--teal)); font-size:1.6rem; }
+  .mface.back{ background:white; transform: rotateY(180deg); }
+  .mcard.matched .mface.back{ background: var(--lime); animation: pop .5s ease; }
+  .mcard.wrongflash .mface.back{ background:#ff9d9d; }
+
+  footer{
+    position:relative; z-index:2; text-align:center; color:var(--cream);
+    opacity:0.85; font-size:0.8rem; padding: 10px 14px 30px;
+  }
+  .hidden{ display:none !important; }
+  .center{ text-align:center; }
+  .muted{ opacity:0.7; font-size:0.85rem; }
+</style>
+</head>
+<body>
+
+<div class="floaties" id="floaties"></div>
+
+<header>
+  <div class="title-wrap">
+    <h1>PageTurner Arcade<span class="quill">🖋️</span></h1>
+    <div class="ink-underline"></div>
+  </div>
+  <p class="sub">Crosswords, quizzes &amp; memory match built from your BA (Hons.) English syllabus — novels, dramas &amp; poetry, all in one playground.</p>
+</header>
+
+<nav class="tabs">
+  <button class="active crossword" data-tab="crossword" onclick="switchTab('crossword')">🧩 Crossword</button>
+  <button class="quiz" data-tab="quiz" onclick="switchTab('quiz')">🎯 Lit Quiz Duel</button>
+  <button class="match" data-tab="match" onclick="switchTab('match')">🎭 Match the Muse</button>
+</nav>
+
+<main>
+
+  <!-- ================= CROSSWORD PANEL ================= -->
+  <section class="panel active" id="panel-crossword">
+    <div class="card" id="crossword-intro">
+      <h2>🧩 Literary Crossword</h2>
+      <div class="rules-grid">
+        <div class="chip"><b>Rounds</b>1 grid, 12 clues</div>
+        <div class="chip"><b>Time</b>10 minutes on the clock</div>
+        <div class="chip"><b>Players</b>Solo or with a partner</div>
+        <div class="chip"><b>Scoring</b>+1 per correct letter cell</div>
+      </div>
+      <p><b>How to play:</b></p>
+      <ol class="howto">
+        <li>Tap "Start Puzzle" to begin — the 10-minute timer starts immediately.</li>
+        <li>Read the Across &amp; Down clues about the novels, plays and poets in your syllabus.</li>
+        <li>Tap a white square and type a letter — it jumps to the next box for you.</li>
+        <li>Tap "Check Answers" any time to see which letters are correct (green) or wrong (red).</li>
+        <li>Stuck? "Reveal a Letter" costs nothing but is only for emergencies — try clues first!</li>
+        <li>Fill the whole grid correctly before time runs out to win the puzzle.</li>
+      </ol>
+      <button class="big-btn btn-teal" onclick="startCrossword()">Start Puzzle ▶</button>
+    </div>
+
+    <div id="crossword-game" class="hidden">
+      <div class="card">
+        <div class="statbar">
+          <span class="pill">⏱ <span id="xw-timer">10:00</span></span>
+          <span class="pill">✅ <span id="xw-score">0</span>/<span id="xw-total">0</span> letters</span>
+          <button class="big-btn btn-gold" style="padding:8px 16px;font-size:0.85rem;" onclick="checkCrossword()">Check Answers</button>
+          <button class="big-btn btn-coral" style="padding:8px 16px;font-size:0.85rem;" onclick="revealLetter()">Reveal a Letter</button>
+        </div>
+        <div id="crossword-wrapper"></div>
+        <div class="clue-cols">
+          <div>
+            <h3>Across</h3>
+            <ol id="clues-across"></ol>
+          </div>
+          <div>
+            <h3>Down</h3>
+            <ol id="clues-down"></ol>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card hidden center" id="xw-win">
+      <h2>📜 Puzzle Complete!</h2>
+      <p>You filled the whole grid correctly. The Bard is impressed.</p>
+      <button class="big-btn btn-teal" onclick="resetCrossword()">Play Again</button>
+    </div>
+  </section>
+
+  <!-- ================= QUIZ PANEL ================= -->
+  <section class="panel" id="panel-quiz">
+    <div class="card" id="quiz-intro">
+      <h2>🎯 Lit Quiz Duel</h2>
+      <div class="rules-grid">
+        <div class="chip"><b>Rounds</b>3 rounds · 5 Qs each</div>
+        <div class="chip"><b>Time</b>20 seconds / question</div>
+        <div class="chip"><b>Topics</b>Round 1 Drama · Round 2 Novel · Round 3 Poetry</div>
+        <div class="chip"><b>Scoring</b>10 pts correct + streak bonus</div>
+      </div>
+      <p><b>How to play:</b></p>
+      <ol class="howto">
+        <li>Each question gives you 20 seconds — the bar drains as time runs out.</li>
+        <li>Tap the option you think is correct. Right answers turn green with a fun animation; wrong ones shake in red and reveal the right answer.</li>
+        <li>Answer correctly several times in a row to build a streak for bonus points.</li>
+        <li>After 5 questions the round ends and you move to the next genre.</li>
+        <li>Finish all 3 rounds (15 questions total) to get your final score and title.</li>
+      </ol>
+      <button class="big-btn btn-coral" onclick="startQuiz()">Start Quiz ▶</button>
+    </div>
+
+    <div id="quiz-game" class="hidden">
+      <div class="card">
+        <div class="statbar">
+          <span class="pill" id="quiz-round-label">Round 1: Drama</span>
+          <span class="pill">Q <span id="quiz-qnum">1</span>/5</span>
+          <span class="pill">🏆 <span id="quiz-score">0</span></span>
+          <span class="pill">🔥 <span id="quiz-streak">0</span></span>
+        </div>
+        <div class="timerbar-outer"><div class="timerbar-inner" id="quiz-timerbar"></div></div>
+        <p id="quiz-question"></p>
+        <div class="options" id="quiz-options"></div>
+      </div>
+    </div>
+
+    <div class="card hidden" id="quiz-round-break">
+      <h2 id="round-break-title">Round Complete!</h2>
+      <p id="round-break-text"></p>
+      <button class="big-btn btn-coral" onclick="nextRound()">Continue ▶</button>
+    </div>
+
+    <div class="card hidden" id="quiz-result">
+      <div class="medal" id="quiz-medal">🏅</div>
+      <h2 id="quiz-final-title">Well Read!</h2>
+      <p id="quiz-final-text"></p>
+      <button class="big-btn btn-coral" onclick="resetQuiz()">Play Again</button>
+    </div>
+  </section>
+
+  <!-- ================= MATCH THE MUSE PANEL ================= -->
+  <section class="panel" id="panel-match">
+    <div class="card" id="match-intro">
+      <h2>🎭 Match the Muse</h2>
+      <div class="rules-grid">
+        <div class="chip"><b>Rounds</b>3 difficulty levels</div>
+        <div class="chip"><b>Time</b>Beat the clock — it counts up</div>
+        <div class="chip"><b>Goal</b>Match author ↔ their work</div>
+        <div class="chip"><b>Scoring</b>Fewer moves = higher rank</div>
+      </div>
+      <p><b>How to play:</b></p>
+      <ol class="howto">
+        <li>Pick a round: Easy (6 pairs), Medium (8 pairs) or Hard (10 pairs).</li>
+        <li>Tap any two cards to flip them. If an author matches their correct work, they lock in green with a little celebration.</li>
+        <li>If they don't match, both cards flip back — remember where things are!</li>
+        <li>Clear the whole board in as few moves as possible.</li>
+        <li>Finish all pairs to see your time and move count, then try a harder round.</li>
+      </ol>
+      <div class="diff-row">
+        <button class="big-btn btn-magenta selected" id="diff-easy" onclick="chooseDifficulty('easy')">Easy · 6 pairs</button>
+        <button class="big-btn btn-magenta" id="diff-medium" onclick="chooseDifficulty('medium')">Medium · 8 pairs</button>
+        <button class="big-btn btn-magenta" id="diff-hard" onclick="chooseDifficulty('hard')">Hard · 10 pairs</button>
+      </div>
+      <button class="big-btn btn-magenta" onclick="startMatch()">Start Round ▶</button>
+    </div>
+
+    <div id="match-game" class="hidden">
+      <div class="card">
+        <div class="statbar">
+          <span class="pill">⏱ <span id="match-timer">0:00</span></span>
+          <span class="pill">🔁 Moves: <span id="match-moves">0</span></span>
+          <span class="pill">✅ <span id="match-pairs">0</span>/<span id="match-total">0</span> pairs</span>
+        </div>
+        <div class="match-grid" id="match-grid"></div>
+      </div>
+    </div>
+
+    <div class="card hidden center" id="match-win">
+      <h2>🎉 Board Cleared!</h2>
+      <p id="match-win-text"></p>
+      <button class="big-btn btn-magenta" onclick="resetMatch()">Play Again</button>
+    </div>
+  </section>
+
+</main>
+
+<footer>Made for BA (Hons.) English students · covers drama, novel &amp; poetry set texts · have fun, read on 📖</footer>
+
+<div class="reaction-bubble" id="reaction"></div>
+
+<script>
+/* ================= shared helpers ================= */
+const floatIcons = ['🖋️','📖','🎭','📜','✒️','🕊️','📚','🎓'];
+const floatiesEl = document.getElementById('floaties');
+for(let i=0;i<14;i++){
+  const s = document.createElement('span');
+  s.textContent = floatIcons[i % floatIcons.length];
+  s.style.left = (Math.random()*96)+'vw';
+  s.style.top = (Math.random()*90)+'vh';
+  s.style.animationDuration = (10+Math.random()*10)+'s';
+  s.style.animationDelay = (Math.random()*6)+'s';
+  floatiesEl.appendChild(s);
+}
+
+function switchTab(tab){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+tab).classList.add('active');
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('active'));
+  document.querySelector('nav.tabs button[data-tab="'+tab+'"]').classList.add('active');
+}
+
+const reactionEl = document.getElementById('reaction');
+const goodLines = [
+  ["🖋️","Brilliant! Even the Bard is nodding along."],
+  ["🌹","Lovely! That answer was pure poetry."],
+  ["📖","Correct! You know your syllabus well."],
+  ["🎭","Bravo! Take a bow, scholar."],
+  ["🕊️","Nailed it! Straight out of the anthology."],
+  ["🍂","Spot on! Autumn-crisp and correct."]
+];
+const badLines = [
+  ["📚","Not quite — back to the footnotes!"],
+  ["🎓","Close, but the critics disagree."],
+  ["🖋️","Missed that one — the plot thickens."]
+];
+function showReaction(correct){
+  const pool = correct ? goodLines : badLines;
+  const [avatar,text] = pool[Math.floor(Math.random()*pool.length)];
+  reactionEl.innerHTML = '<span class="avatar">'+avatar+'</span><span>'+text+'</span>';
+  reactionEl.classList.remove('show');
+  void reactionEl.offsetWidth; // restart animation
+  reactionEl.classList.add('show');
+}
+function fireConfetti(){
+  if(window.confetti){
+    confetti({ particleCount: 90, spread: 70, origin:{ y:0.6 }, colors:['#FFD93D','#22E1C4','#FF6B4A','#FF3CAC','#C6FF3D'] });
+  }
+}
+
+/* =========================================================
+   CROSSWORD
+   ========================================================= */
+const xwWords = [
+  {word:'MACBETH', clue:"Shakespeare's ambitious Scottish thane, undone by prophecy and guilt."},
+  {word:'SHYLOCK', clue:"The moneylender in 'The Merchant of Venice' who demands a pound of flesh."},
+  {word:'KEATS', clue:"Romantic poet who personified the season in 'Ode to Autumn'."},
+  {word:'YEATS', clue:"Irish poet who wrote 'Among School Children'."},
+  {word:'CHAUCER', clue:"Called the father of English poetry; wrote 'The Canterbury Tales'."},
+  {word:'SYNGE', clue:"Irish playwright behind 'Riders to the Sea'."},
+  {word:'TARA', clue:"Mahesh Dattani play about conjoined twins and gender bias."},
+  {word:'ELIOT', clue:"Modernist poet famous for 'The Waste Land'."},
+  {word:'NARAYAN', clue:"Novelist who created the fictional town of Malgudi."},
+  {word:'SONNET', clue:"A 14-line poem form used by Shakespeare and Petrarch."},
+  {word:'RUSHDIE', clue:"Author of the short story 'The Free Radio'."},
+  {word:'SHERIDAN', clue:"Playwright who wrote the comedy 'The Rivals'."}
+];
+
+let xwState = null;
+
+function canPlace(grid, word, row, col, dir, size){
+  for(let i=0;i<word.length;i++){
+    const r = dir==='down'? row+i: row;
+    const c = dir==='across'? col+i: col;
+    if(r<0||c<0||r>=size||c>=size) return false;
+    const existing = grid[r][c];
+    if(existing && existing !== word[i]) return false;
+  }
+  const beforeR = dir==='down'?row-1:row;
+  const beforeC = dir==='across'?col-1:col;
+  const afterR = dir==='down'?row+word.length:row;
+  const afterC = dir==='across'?col+word.length:col;
+  if(beforeR>=0&&beforeC>=0&&beforeR<size&&beforeC<size&&grid[beforeR][beforeC]) return false;
+  if(afterR<size&&afterC<size&&afterR>=0&&afterC>=0&&grid[afterR][afterC]) return false;
+  return true;
+}
+function placeWordOnGrid(grid, word, row, col, dir){
+  for(let i=0;i<word.length;i++){
+    const r = dir==='down'? row+i: row;
+    const c = dir==='across'? col+i: col;
+    grid[r][c] = word[i];
+  }
+}
+function generateCrossword(list){
+  const size = 20;
+  const grid = Array.from({length:size},()=>Array(size).fill(null));
+  const words = list.slice().sort((a,b)=>b.word.length-a.word.length);
+  const placed = [];
+
+  const first = words[0];
+  const startRow = Math.floor(size/2);
+  const startCol = Math.floor((size-first.word.length)/2);
+  placeWordOnGrid(grid, first.word, startRow, startCol, 'across');
+  placed.push({word:first.word, clue:first.clue, row:startRow, col:startCol, dir:'across'});
+
+  for(let i=1;i<words.length;i++){
+    const w = words[i];
+    let best = null;
+    outer:
+    for(const p of placed){
+      for(let li=0; li<w.word.length; li++){
+        for(let lj=0; lj<p.word.length; lj++){
+          if(w.word[li]===p.word[lj]){
+            const dir = p.dir === 'across' ? 'down' : 'across';
+            let row,col;
+            if(dir==='down'){ row = p.row - li; col = p.col + lj; }
+            else { row = p.row + lj; col = p.col - li; }
+            if(canPlace(grid, w.word, row, col, dir, size)){
+              best = {row,col,dir};
+              break outer;
+            }
+          }
+        }
+      }
+    }
+    if(best){
+      placeWordOnGrid(grid, w.word, best.row, best.col, best.dir);
+      placed.push({word:w.word, clue:w.clue, row:best.row, col:best.col, dir:best.dir});
+    } else {
+      // fallback placement further down, spaced out
+      let row = Math.min(size-1, 1 + (placed.length*2)%(size-2));
+      let col = 1;
+      if(canPlace(grid, w.word, row, col, 'across', size)){
+        placeWordOnGrid(grid, w.word, row, col, 'across');
+        placed.push({word:w.word, clue:w.clue, row, col, dir:'across'});
+      }
+    }
+  }
+
+  // bounding box
+  let minR=size, maxR=-1, minC=size, maxC=-1;
+  for(let r=0;r<size;r++) for(let c=0;c<size;c++) if(grid[r][c]){
+    if(r<minR) minR=r; if(r>maxR) maxR=r;
+    if(c<minC) minC=c; if(c>maxC) maxC=c;
+  }
+  const trimmed = [];
+  for(let r=minR;r<=maxR;r++){
+    const row=[];
+    for(let c=minC;c<=maxC;c++) row.push(grid[r][c]);
+    trimmed.push(row);
+  }
+  placed.forEach(p=>{ p.row -= minR; p.col -= minC; });
+
+  // numbering
+  const rows = trimmed.length, cols = trimmed[0].length;
+  const numbers = {};
+  let num = 1;
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<cols;c++){
+      if(!trimmed[r][c]) continue;
+      const startAcross = (c===0 || !trimmed[r][c-1]) && (c+1<cols && trimmed[r][c+1]);
+      const startDown = (r===0 || !trimmed[r-1] || !trimmed[r-1][c]) && (r+1<rows && trimmed[r+1][c]);
+      if(startAcross || startDown){ numbers[r+','+c] = num++; }
+    }
+  }
+  placed.forEach(p=>{ p.number = numbers[p.row+','+p.col]; });
+
+  return {grid: trimmed, placed, rows, cols};
+}
+
+function startCrossword(){
+  document.getElementById('crossword-intro').classList.add('hidden');
+  document.getElementById('crossword-game').classList.remove('hidden');
+  document.getElementById('xw-win').classList.add('hidden');
+  xwState = generateCrossword(xwWords);
+  renderCrossword(xwState);
+  startXwTimer();
+}
+
+function renderCrossword(state){
+  const wrap = document.getElementById('crossword-wrapper');
+  wrap.innerHTML = '';
+  const table = document.createElement('table');
+  table.className = 'xw';
+  let totalLetters = 0;
+  for(let r=0;r<state.rows;r++){
+    const tr = document.createElement('tr');
+    for(let c=0;c<state.cols;c++){
+      const td = document.createElement('td');
+      const letter = state.grid[r][c];
+      if(!letter){
+        td.className='block';
+      } else {
+        td.className='cell';
+        totalLetters++;
+        const num = state.placed.find(p=>p.row===r && p.col===c)?.number;
+        if(num){
+          const span = document.createElement('span');
+          span.className='num'; span.textContent = num;
+          td.appendChild(span);
+        }
+        const input = document.createElement('input');
+        input.maxLength = 1;
+        input.dataset.r = r; input.dataset.c = c; input.dataset.answer = letter;
+        input.addEventListener('input', (e)=>{
+          e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g,'');
+          e.target.classList.remove('ok','bad');
+          if(e.target.value) focusNextCell(r,c);
+        });
+        td.appendChild(input);
+      }
+      tr.appendChild(td);
+    }
+    table.appendChild(tr);
+  }
+  wrap.appendChild(table);
+  document.getElementById('xw-total').textContent = totalLetters;
+
+  const across = state.placed.filter(p=>p.dir==='across').sort((a,b)=>a.number-b.number);
+  const down = state.placed.filter(p=>p.dir==='down').sort((a,b)=>a.number-b.number);
+  document.getElementById('clues-across').innerHTML = across.map(p=>'<li value="'+p.number+'">'+p.clue+'</li>').join('');
+  document.getElementById('clues-down').innerHTML = down.map(p=>'<li value="'+p.number+'">'+p.clue+'</li>').join('');
+}
+
+function focusNextCell(r,c){
+  const inputs = Array.from(document.querySelectorAll('table.xw input'));
+  const idx = inputs.findIndex(i=>+i.dataset.r===r && +i.dataset.c===c);
+  if(idx>-1 && idx+1<inputs.length) inputs[idx+1].focus();
+}
+
+function checkCrossword(){
+  const inputs = document.querySelectorAll('table.xw input');
+  let correct = 0;
+  inputs.forEach(inp=>{
+    inp.classList.remove('ok','bad');
+    if(inp.value && inp.value === inp.dataset.answer){ inp.classList.add('ok'); correct++; }
+    else if(inp.value){ inp.classList.add('bad'); }
+  });
+  document.getElementById('xw-score').textContent = correct;
+  if(correct === inputs.length){
+    fireConfetti();
+    showReaction(true);
+    document.getElementById('xw-win').classList.remove('hidden');
+    clearInterval(xwTimerHandle);
+  }
+}
+function revealLetter(){
+  const inputs = Array.from(document.querySelectorAll('table.xw input')).filter(i=>i.value !== i.dataset.answer);
+  if(inputs.length===0) return;
+  const pick = inputs[Math.floor(Math.random()*inputs.length)];
+  pick.value = pick.dataset.answer;
+  pick.classList.add('ok');
+}
+
+let xwSecondsLeft = 600;
+let xwTimerHandle = null;
+function startXwTimer(){
+  xwSecondsLeft = 600;
+  clearInterval(xwTimerHandle);
+  updateXwTimerDisplay();
+  xwTimerHandle = setInterval(()=>{
+    xwSecondsLeft--;
+    updateXwTimerDisplay();
+    if(xwSecondsLeft<=0){
+      clearInterval(xwTimerHandle);
+      checkCrossword();
+    }
+  },1000);
+}
+function updateXwTimerDisplay(){
+  const m = Math.floor(xwSecondsLeft/60), s = xwSecondsLeft%60;
+  document.getElementById('xw-timer').textContent = m+':'+String(s).padStart(2,'0');
+}
+function resetCrossword(){
+  clearInterval(xwTimerHandle);
+  document.getElementById('crossword-game').classList.add('hidden');
+  document.getElementById('xw-win').classList.add('hidden');
+  document.getElementById('crossword-intro').classList.remove('hidden');
+}
+
+/* =========================================================
+   QUIZ
+   ========================================================= */
+const quizRounds = [
+  { title: "Round 1: Drama", questions: [
+    { q:"Who wrote 'Macbeth'?", opts:["Christopher Marlowe","William Shakespeare","Ben Jonson","John Webster"], a:1 },
+    { q:"In 'The Merchant of Venice', who demands 'a pound of flesh'?", opts:["Antonio","Bassanio","Shylock","Portia"], a:2 },
+    { q:"J.M. Synge's 'Riders to the Sea' is set on islands off the coast of which country?", opts:["Scotland","Ireland","Wales","England"], a:1 },
+    { q:"What social issue does Mahesh Dattani's play 'Tara' primarily explore?", opts:["Caste discrimination","Gender bias","Religious conflict","Colonial rule"], a:1 },
+    { q:"Sheridan's 'The Rivals' introduced which comic character, famous for hilariously misused words?", opts:["Mrs. Malaprop","Lady Bracknell","Falstaff","Tartuffe"], a:0 }
+  ]},
+  { title: "Round 2: Novel", questions: [
+    { q:"'Rajmohan's Wife', considered the first Indian novel in English, was written by?", opts:["R.K. Narayan","Bankim Chandra Chattopadhyay","Mulk Raj Anand","Raja Rao"], a:1 },
+    { q:"In Hemingway's 'The Old Man and the Sea', the old fisherman battles a giant?", opts:["Shark","Whale","Marlin","Octopus"], a:2 },
+    { q:"R.K. Narayan's 'The Bachelor of Arts' is set in his fictional town of?", opts:["Malgudi","Kanthapura","Chandrapore","Anandpur"], a:0 },
+    { q:"Salman Rushdie's short story 'The Free Radio' centres on a man obsessed with owning a?", opts:["Television","Radio","Bicycle","Car"], a:1 },
+    { q:"Chaucer's 'The Canterbury Tales' is told by pilgrims travelling toward?", opts:["Rome","Jerusalem","Canterbury","Avignon"], a:2 }
+  ]},
+  { title: "Round 3: Poetry", questions: [
+    { q:"Keats's 'Ode to Autumn' personifies the season as a figure busy with?", opts:["Harvesting","Dancing","Sleeping","Singing"], a:0 },
+    { q:"Yeats's 'Among School Children' was inspired by his visit to a?", opts:["Monastery","Schoolroom","Battlefield","Museum"], a:1 },
+    { q:"Which Romantic poet wrote 'Ode to the West Wind'?", opts:["John Keats","William Wordsworth","Percy Bysshe Shelley","Lord Byron"], a:2 },
+    { q:"Kamala Das's 'My Grandmother's House' expresses deep nostalgia and a longing for?", opts:["Wealth","Lost love and childhood warmth","Political freedom","Religious faith"], a:1 },
+    { q:"Nissim Ezekiel's 'Night of the Scorpion' centres on an incident of?", opts:["A snake bite","A scorpion sting","A house fire","A flood"], a:1 }
+  ]}
+];
+
+let quizState = { round:0, qIndex:0, score:0, streak:0, timerHandle:null, secondsLeft:20, locked:false };
+
+function startQuiz(){
+  quizState = { round:0, qIndex:0, score:0, streak:0, timerHandle:null, secondsLeft:20, locked:false };
+  document.getElementById('quiz-intro').classList.add('hidden');
+  document.getElementById('quiz-result').classList.add('hidden');
+  document.getElementById('quiz-round-break').classList.add('hidden');
+  document.getElementById('quiz-game').classList.remove('hidden');
+  renderQuestion();
+}
+
+function renderQuestion(){
+  quizState.locked = false;
+  const round = quizRounds[quizState.round];
+  const question = round.questions[quizState.qIndex];
+  document.getElementById('quiz-round-label').textContent = round.title;
+  document.getElementById('quiz-qnum').textContent = quizState.qIndex+1;
+  document.getElementById('quiz-score').textContent = quizState.score;
+  document.getElementById('quiz-streak').textContent = quizState.streak;
+  document.getElementById('quiz-question').textContent = question.q;
+
+  const optsWrap = document.getElementById('quiz-options');
+  optsWrap.innerHTML = '';
+  question.opts.forEach((opt, idx)=>{
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.textContent = opt;
+    btn.onclick = ()=>answerQuiz(idx);
+    optsWrap.appendChild(btn);
+  });
+
+  quizState.secondsLeft = 20;
+  updateQuizTimerBar();
+  clearInterval(quizState.timerHandle);
+  quizState.timerHandle = setInterval(()=>{
+    quizState.secondsLeft -= 0.1;
+    updateQuizTimerBar();
+    if(quizState.secondsLeft<=0){
+      clearInterval(quizState.timerHandle);
+      if(!quizState.locked) answerQuiz(-1);
+    }
+  },100);
+}
+function updateQuizTimerBar(){
+  const pct = Math.max(0,(quizState.secondsLeft/20)*100);
+  const bar = document.getElementById('quiz-timerbar');
+  bar.style.width = pct+'%';
+  bar.style.background = pct<25 ? '#ff4d4d' : (pct<60 ? 'var(--gold)' : 'var(--coral)');
+}
+
+function answerQuiz(idx){
+  if(quizState.locked) return;
+  quizState.locked = true;
+  clearInterval(quizState.timerHandle);
+  const round = quizRounds[quizState.round];
+  const question = round.questions[quizState.qIndex];
+  const buttons = document.querySelectorAll('#quiz-options .opt-btn');
+  buttons.forEach((b,i)=>{
+    if(i===question.a) b.classList.add('correct');
+    else if(i===idx) b.classList.add('wrong');
+  });
+  if(idx === question.a){
+    quizState.streak++;
+    const bonus = Math.min(quizState.streak-1,5)*2;
+    quizState.score += 10 + bonus;
+    fireConfetti();
+    showReaction(true);
+  } else {
+    quizState.streak = 0;
+    showReaction(false);
+  }
+  document.getElementById('quiz-score').textContent = quizState.score;
+  document.getElementById('quiz-streak').textContent = quizState.streak;
+
+  setTimeout(()=>{
+    quizState.qIndex++;
+    if(quizState.qIndex >= round.questions.length){
+      showRoundBreakOrFinish();
+    } else {
+      renderQuestion();
+    }
+  }, 1400);
+}
+
+function showRoundBreakOrFinish(){
+  document.getElementById('quiz-game').classList.add('hidden');
+  if(quizState.round < quizRounds.length-1){
+    document.getElementById('quiz-round-break').classList.remove('hidden');
+    document.getElementById('round-break-title').textContent = quizRounds[quizState.round].title + " done!";
+    document.getElementById('round-break-text').textContent = "Score so far: " + quizState.score + " points. Next up: " + quizRounds[quizState.round+1].title + ".";
+  } else {
+    finishQuiz();
+  }
+}
+function nextRound(){
+  quizState.round++;
+  quizState.qIndex = 0;
+  document.getElementById('quiz-round-break').classList.add('hidden');
+  document.getElementById('quiz-game').classList.remove('hidden');
+  renderQuestion();
+}
+function finishQuiz(){
+  const max = quizRounds.reduce((s,r)=>s+r.questions.length,0)*10 + 40; // rough max incl streak bonus
+  document.getElementById('quiz-result').classList.remove('hidden');
+  let medal='📖', title='Getting There', text="Every great reader starts somewhere — revise a little and try again!";
+  const pct = quizState.score/ (quizRounds.reduce((s,r)=>s+r.questions.length,0)*10);
+  if(pct >= 0.9){ medal='🏆'; title='Poet Laureate!'; text='Outstanding! You clearly know your novels, dramas and poems inside out.'; fireConfetti(); }
+  else if(pct >= 0.6){ medal='🥈'; title='Well Read!'; text='Great job — a strong grasp of the syllabus with just a little more to polish.'; }
+  document.getElementById('quiz-medal').textContent = medal;
+  document.getElementById('quiz-final-title').textContent = title;
+  document.getElementById('quiz-final-text').textContent = text + " Final score: " + quizState.score + " points.";
+}
+function resetQuiz(){
+  clearInterval(quizState.timerHandle);
+  document.getElementById('quiz-result').classList.add('hidden');
+  document.getElementById('quiz-round-break').classList.add('hidden');
+  document.getElementById('quiz-game').classList.add('hidden');
+  document.getElementById('quiz-intro').classList.remove('hidden');
+}
+
+/* =========================================================
+   MATCH THE MUSE
+   ========================================================= */
+const matchPool = [
+  {author:"Shakespeare", work:"Macbeth"},
+  {author:"Chaucer", work:"The Canterbury Tales"},
+  {author:"Hemingway", work:"The Old Man and the Sea"},
+  {author:"Synge", work:"Riders to the Sea"},
+  {author:"Keats", work:"Ode to Autumn"},
+  {author:"Dattani", work:"Tara"},
+  {author:"Yeats", work:"Among School Children"},
+  {author:"Sheridan", work:"The Rivals"},
+  {author:"Narayan", work:"The Bachelor of Arts"},
+  {author:"Rushdie", work:"The Free Radio"}
+];
+const diffPairs = { easy:6, medium:8, hard:10 };
+let matchDifficulty = 'easy';
+let matchState = null;
+
+function chooseDifficulty(level){
+  matchDifficulty = level;
+  ['easy','medium','hard'].forEach(l=>{
+    document.getElementById('diff-'+l).classList.toggle('selected', l===level);
+  });
+}
+
+function startMatch(){
+  const n = diffPairs[matchDifficulty];
+  const chosen = matchPool.slice(0,n);
+  let cards = [];
+  chosen.forEach((pair, i)=>{
+    cards.push({id:i, type:'author', text: pair.author, icon:'🖋️'});
+    cards.push({id:i, type:'work', text: pair.work, icon:'📖'});
+  });
+  cards = cards.sort(()=>Math.random()-0.5);
+
+  matchState = { cards, flipped:[], matched:0, total:n, moves:0, seconds:0, timerHandle:null, busy:false };
+
+  document.getElementById('match-intro').classList.add('hidden');
+  document.getElementById('match-win').classList.add('hidden');
+  document.getElementById('match-game').classList.remove('hidden');
+  document.getElementById('match-total').textContent = n;
+  document.getElementById('match-pairs').textContent = 0;
+  document.getElementById('match-moves').textContent = 0;
+
+  renderMatchGrid();
+  clearInterval(matchState.timerHandle);
+  matchState.seconds = 0;
+  updateMatchTimerDisplay();
+  matchState.timerHandle = setInterval(()=>{
+    matchState.seconds++;
+    updateMatchTimerDisplay();
+  },1000);
+}
+function updateMatchTimerDisplay(){
+  const m = Math.floor(matchState.seconds/60), s = matchState.seconds%60;
+  document.getElementById('match-timer').textContent = m+':'+String(s).padStart(2,'0');
+}
+
+function renderMatchGrid(){
+  const grid = document.getElementById('match-grid');
+  grid.innerHTML = '';
+  matchState.cards.forEach((card, idx)=>{
+    const div = document.createElement('div');
+    div.className = 'mcard';
+    div.dataset.idx = idx;
+    div.innerHTML = '<div class="mcard-inner">'+
+      '<div class="mface front">❓</div>'+
+      '<div class="mface back">'+card.icon+'<br>'+card.text+'</div>'+
+    '</div>';
+    div.onclick = ()=>flipCard(idx);
+    grid.appendChild(div);
+  });
+}
+
+function flipCard(idx){
+  if(matchState.busy) return;
+  const el = document.querySelector('.mcard[data-idx="'+idx+'"]');
+  if(el.classList.contains('flipped') || el.classList.contains('matched')) return;
+  if(matchState.flipped.length>=2) return;
+
+  el.classList.add('flipped');
+  matchState.flipped.push(idx);
+
+  if(matchState.flipped.length === 2){
+    matchState.busy = true;
+    matchState.moves++;
+    document.getElementById('match-moves').textContent = matchState.moves;
+    const [i1,i2] = matchState.flipped;
+    const c1 = matchState.cards[i1], c2 = matchState.cards[i2];
+    const isMatch = c1.id === c2.id && c1.type !== c2.type;
+    setTimeout(()=>{
+      const el1 = document.querySelector('.mcard[data-idx="'+i1+'"]');
+      const el2 = document.querySelector('.mcard[data-idx="'+i2+'"]');
+      if(isMatch){
+        el1.classList.add('matched'); el2.classList.add('matched');
+        matchState.matched++;
+        document.getElementById('match-pairs').textContent = matchState.matched;
+        fireConfetti();
+        showReaction(true);
+        if(matchState.matched === matchState.total){
+          clearInterval(matchState.timerHandle);
+          document.getElementById('match-game').classList.add('hidden');
+          document.getElementById('match-win').classList.remove('hidden');
+          document.getElementById('match-win-text').textContent =
+            "Cleared "+matchState.total+" pairs in "+matchState.moves+" moves and "+
+            document.getElementById('match-timer').textContent+". "+
+            (matchState.moves <= matchState.total+2 ? "Photographic memory, scholar!" : "Nicely done — try a harder round next!");
+        }
+      } else {
+        el1.classList.add('wrongflash'); el2.classList.add('wrongflash');
+        showReaction(false);
+        setTimeout(()=>{
+          el1.classList.remove('flipped','wrongflash');
+          el2.classList.remove('flipped','wrongflash');
+        }, 500);
+      }
+      matchState.flipped = [];
+      matchState.busy = false;
+    }, 700);
+  }
+}
+function resetMatch(){
+  if(matchState) clearInterval(matchState.timerHandle);
+  document.getElementById('match-game').classList.add('hidden');
+  document.getElementById('match-win').classList.add('hidden');
+  document.getElementById('match-intro').classList.remove('hidden');
+}
+</script>
+</body>
+</html>
